@@ -20,8 +20,10 @@ As all the cryptography is handled by either "webcrypto" or a "pure-js" implemen
 - TLS 1.2
 - TLS 1.3
 
-### Curves
+### Key Exchange Groups
+In the client's default preference order:
 - X25519 (only on NodeJs -- not supported in the browser)
+- X25519MLKEM768 -- hybrid post-quantum key exchange (ML-KEM-768 + X25519), TLS 1.3 only. Offered by default but not forced: servers that honour the client's preference will still pick X25519
 - P-256 (SECP256R1)
 - P-384 (SECP384R1)
 

@@ -9,6 +9,7 @@ import { PKCS1_KEM } from 'micro-rsa-dsa-dh/rsa.js'
 import type { AsymmetricCryptoAlgorithm, Crypto, SignatureAlgorithm } from '../types/crypto.ts'
 import { asciiToUint8Array, concatenateUint8Arrays } from '../utils/generics.ts'
 import { parseRsaPublicKeyFromAsn1 } from './common.ts'
+import { calculateX25519MLKEM768SharedSecret, generateX25519MLKEM768KeyPair } from './hybrid-kem.ts'
 
 const subtle = webcrypto.subtle
 
@@ -24,7 +25,9 @@ const P256_PRIVATE_KEY_DER_PREFIX = new Uint8Array([
 	0x30, 0x81, 0xb6, 0x02, 0x01, 0x00, 0x30, 0x10, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x05, 0x2b, 0x81, 0x04, 0x00, 0x22, 0x04, 0x81, 0x9e, 0x30, 0x81, 0x9b, 0x02, 0x01, 0x01, 0x04, 0x30
 ])
 
-const SHARED_KEY_LEN_MAP: { [T in AsymmetricCryptoAlgorithm]: number } = {
+const SHARED_KEY_LEN_MAP: {
+	[T in Exclude<AsymmetricCryptoAlgorithm, 'X25519MLKEM768'>]: number
+} = {
 	'X25519': 32,
 	'P-384': 48,
 	'P-256': 32,
@@ -54,7 +57,8 @@ export const webcryptoCrypto: Crypto<WebCrypto.CryptoKey> = {
 			keyUsages = ['encrypt', 'decrypt']
 			break
 		case 'CHACHA20-POLY1305':
-			// chaCha20 is not supported by webcrypto
+		case 'X25519MLKEM768':
+			// chaCha20 & ML-KEM are not supported by webcrypto
 			// so we "fake" create a key
 			return raw as unknown as WebCrypto.CryptoKey
 		case 'SHA-1':
@@ -163,6 +167,16 @@ export const webcryptoCrypto: Crypto<WebCrypto.CryptoKey> = {
 		return toUint8Array(await subtle.exportKey('raw', key))
 	},
 	async generateKeyPair(alg) {
+		if(alg === 'X25519MLKEM768') {
+			// ML-KEM is not available in webcrypto, so the hybrid
+			// is computed in pure JS. Keys are kept as raw bytes
+			const { pubKey, privKey } = generateX25519MLKEM768KeyPair()
+			return {
+				pubKey: pubKey as unknown as WebCrypto.CryptoKey,
+				privKey: privKey as unknown as WebCrypto.CryptoKey,
+			}
+		}
+
 		let genKeyArgs: WebCrypto.RsaHashedKeyGenParams
 			| WebCrypto.EcKeyGenParams
 			| WebCrypto.AlgorithmIdentifier
@@ -192,6 +206,13 @@ export const webcryptoCrypto: Crypto<WebCrypto.CryptoKey> = {
 		}
 	},
 	async calculateSharedSecret(alg, privateKey, publicKey) {
+		if(alg === 'X25519MLKEM768') {
+			return calculateX25519MLKEM768SharedSecret(
+				privateKey as unknown as Uint8Array,
+				publicKey as unknown as Uint8Array,
+			)
+		}
+
 		const genKeyName = alg === 'X25519' ? 'X25519' : 'ECDH'
 		const key = await subtle.deriveBits(
 			{ name: genKeyName, public: publicKey },

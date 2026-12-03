@@ -16,13 +16,14 @@ import { mgf1, PKCS1_KEM, PKCS1_SHA256, PKCS1_SHA384, PKCS1_SHA512, PSS } from '
 import type { AsymmetricCryptoAlgorithm, AuthenticatedSymmetricCryptoAlgorithm, Crypto, HashAlgorithm } from '../types/index.ts'
 import { asciiToUint8Array, concatenateUint8Arrays } from '../utils/generics.ts'
 import { bufToUint8Array, parseRsaPublicKeyFromAsn1 } from './common.ts'
+import { calculateX25519MLKEM768SharedSecret, generateX25519MLKEM768KeyPair } from './hybrid-kem.ts'
 import { randomBytes } from './insecure-rand.ts'
 
 type MakeCipher
 	= (key: Uint8Array, nonce: Uint8Array, AAD?: Uint8Array) => Cipher
 
 const CURVE_MAP: {
-	[C in AsymmetricCryptoAlgorithm]: ECDSA | MontgomeryECDH
+	[C in Exclude<AsymmetricCryptoAlgorithm, 'X25519MLKEM768'>]: ECDSA | MontgomeryECDH
 } = {
 	'P-256': p256,
 	'P-384': p384,
@@ -53,6 +54,10 @@ export const pureJsCrypto: Crypto<Uint8Array> = {
 		return key
 	},
 	async generateKeyPair(alg) {
+		if(alg === 'X25519MLKEM768') {
+			return generateX25519MLKEM768KeyPair()
+		}
+
 		const curve = CURVE_MAP[alg]
 		const secretKey = curve.utils.randomSecretKey()
 		if(alg === 'P-256' || alg === 'P-384') {
@@ -64,6 +69,10 @@ export const pureJsCrypto: Crypto<Uint8Array> = {
 		return { privKey: secretKey, pubKey: curve.getPublicKey(secretKey) }
 	},
 	calculateSharedSecret(alg, privateKey, publicKey) {
+		if(alg === 'X25519MLKEM768') {
+			return calculateX25519MLKEM768SharedSecret(privateKey, publicKey)
+		}
+
 		const curve = CURVE_MAP[alg]
 		if(!curve) {
 			throw new Error(`Unsupported algorithm: ${alg}`)

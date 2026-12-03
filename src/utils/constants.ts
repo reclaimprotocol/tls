@@ -6,7 +6,23 @@ export const TLS_PROTOCOL_VERSION_MAP = {
 	'TLS1_2': new Uint8Array([ 0x03, 0x03 ]),
 }
 
+/**
+ * Supported key exchange groups ("named curves").
+ * The order here is the client's preference order (first = most
+ * preferred), and is the default order of the supported_groups
+ * & key_share extensions in the ClientHello.
+ */
 export const SUPPORTED_NAMED_CURVE_MAP = {
+	X25519: {
+		identifier: new Uint8Array([ 0x00, 0x1d ]),
+		algorithm: 'X25519'
+	} as const,
+	// hybrid post-quantum key exchange (ML-KEM-768 + X25519).
+	// TLS 1.3 only, see draft-ietf-tls-ecdhe-mlkem
+	X25519MLKEM768: {
+		identifier: new Uint8Array([ 0x11, 0xec ]),
+		algorithm: 'X25519MLKEM768'
+	} as const,
 	SECP256R1: {
 		identifier: new Uint8Array([ 0x00, 0x17 ]),
 		algorithm: 'P-256'
@@ -14,10 +30,6 @@ export const SUPPORTED_NAMED_CURVE_MAP = {
 	SECP384R1: {
 		identifier: new Uint8Array([ 0x00, 0x18 ]),
 		algorithm: 'P-384'
-	} as const,
-	X25519: {
-		identifier: new Uint8Array([ 0x00, 0x1d ]),
-		algorithm: 'X25519'
 	} as const,
 }
 
@@ -48,6 +60,14 @@ export const CONTENT_TYPE_MAP = {
 export const AUTH_TAG_BYTE_LENGTH = 16
 
 export const SUPPORTED_NAMED_CURVES = Object.keys(SUPPORTED_NAMED_CURVE_MAP) as (keyof typeof SUPPORTED_NAMED_CURVE_MAP)[]
+
+/**
+ * Key exchange groups that are only defined for TLS 1.3,
+ * and must never be negotiated in TLS 1.2
+ */
+export const TLS1_3_ONLY_NAMED_CURVES: readonly (keyof typeof SUPPORTED_NAMED_CURVE_MAP)[] = [
+	'X25519MLKEM768'
+]
 
 /**
  * Supported cipher suites.

@@ -1,7 +1,7 @@
 import { crypto } from './crypto/index.ts'
 import type { CipherSuite, Key, KeyPair, TLSClientOptions, TLSHandshakeOptions, TLSKeyType, TLSPacket, TLSPacketContext, TLSPacketWithType, TLSProtocolVersion, TLSSessionTicket, X509Certificate } from './types/index.ts'
 import { packClientHello } from './utils/client-hello.ts'
-import { CONTENT_TYPE_MAP, MAX_ENC_PACKET_SIZE, PACKET_TYPE, SUPPORTED_CIPHER_SUITE_MAP, SUPPORTED_NAMED_CURVE_MAP, SUPPORTED_NAMED_CURVES, SUPPORTED_RECORD_TYPE_MAP } from './utils/constants.ts'
+import { CONTENT_TYPE_MAP, MAX_ENC_PACKET_SIZE, PACKET_TYPE, SUPPORTED_CIPHER_SUITE_MAP, SUPPORTED_NAMED_CURVE_MAP, SUPPORTED_NAMED_CURVES, SUPPORTED_RECORD_TYPE_MAP, TLS1_3_ONLY_NAMED_CURVES } from './utils/constants.ts'
 import type { SharedKeyData } from './utils/decryption-utils.ts'
 import { computeSharedKeys, computeSharedKeysTls12, computeUpdatedTrafficMasterSecret, deriveTrafficKeysForSide } from './utils/decryption-utils.ts'
 import { generateFinishTls12, packClientFinishTls12, packFinishMessagePacket, verifyFinishMessage } from './utils/finish-messages.ts'
@@ -589,6 +589,21 @@ export function makeTLSClient({
 		publicKeyType: keyof typeof SUPPORTED_NAMED_CURVE_MAP
 		publicKey: Key
 	}) {
+		// the server must pick one of the groups we offered
+		// (& sent a key share for) in the ClientHello
+		if(!keyPairs[data.publicKeyType]) {
+			throw new Error(
+				`server selected key exchange group ${data.publicKeyType}, which was not offered`
+			)
+		}
+
+		if(
+			connTlsVersion === 'TLS1_2'
+			&& TLS1_3_ONLY_NAMED_CURVES.includes(data.publicKeyType)
+		) {
+			throw new Error(`key exchange group ${data.publicKeyType} is not allowed in TLS 1.2`)
+		}
+
 		keyType = data.publicKeyType
 		const {
 			keyPair,
