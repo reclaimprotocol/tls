@@ -10,9 +10,6 @@ const rslt = await esbuild.build({
 	legalComments: 'none',
 	metafile: true, // Enable metafile generation
 	treeShaking: true,
-	alias: {
-		'@noble/hashes/crypto': './src/scripts/fallbacks/crypto.ts',
-	}
 })
 
 if(process.argv.includes('--analyze')) {

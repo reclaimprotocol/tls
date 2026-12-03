@@ -1,5 +1,5 @@
-import { cbc as aesCbc } from '@noble/ciphers/aes'
-import { chacha20poly1305 } from '@noble/ciphers/chacha'
+import { cbc as aesCbc } from '@noble/ciphers/aes.js'
+import { chacha20poly1305 } from '@noble/ciphers/chacha.js'
 import { ECDSASigValue } from '@peculiar/asn1-ecc'
 import { AsnParser } from '@peculiar/asn1-schema'
 import type { webcrypto as WebCrypto } from 'crypto'

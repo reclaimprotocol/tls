@@ -4,6 +4,7 @@
     "moduleResolution": "nodenext",
     "module": "nodenext",
     "outDir": "lib",
+    "rootDir": "src",
     "strict": false,
     "skipLibCheck": true,
     "erasableSyntaxOnly": true,

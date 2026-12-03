@@ -1,15 +1,15 @@
-import { cbc as aesCbc, gcm as aesGcm } from '@noble/ciphers/aes'
-import { chacha20poly1305 } from '@noble/ciphers/chacha'
-import type { Cipher } from '@noble/ciphers/utils'
-import type { MontgomeryECDH } from '@noble/curves/abstract/montgomery'
-import type { CurveFn } from '@noble/curves/abstract/weierstrass'
-import { x25519 } from '@noble/curves/ed25519'
-import { p256, p384 } from '@noble/curves/nist'
-import { extract } from '@noble/hashes/hkdf'
-import { hmac } from '@noble/hashes/hmac'
-import { sha1 } from '@noble/hashes/legacy'
-import { sha256, sha384 } from '@noble/hashes/sha2'
-import type { CHash } from '@noble/hashes/utils'
+import { cbc as aesCbc, gcm as aesGcm } from '@noble/ciphers/aes.js'
+import { chacha20poly1305 } from '@noble/ciphers/chacha.js'
+import type { Cipher } from '@noble/ciphers/utils.js'
+import type { MontgomeryECDH } from '@noble/curves/abstract/montgomery.js'
+import type { ECDSA } from '@noble/curves/abstract/weierstrass.js'
+import { x25519 } from '@noble/curves/ed25519.js'
+import { p256, p384 } from '@noble/curves/nist.js'
+import { extract } from '@noble/hashes/hkdf.js'
+import { hmac } from '@noble/hashes/hmac.js'
+import { sha1 } from '@noble/hashes/legacy.js'
+import { sha256, sha384 } from '@noble/hashes/sha2.js'
+import type { CHash } from '@noble/hashes/utils.js'
 import { OriginatorPublicKey } from '@peculiar/asn1-cms'
 import { AsnParser } from '@peculiar/asn1-schema'
 import { mgf1, PKCS1_KEM, PKCS1_SHA256, PKCS1_SHA384, PKCS1_SHA512, PSS } from 'micro-rsa-dsa-dh/rsa.js'
@@ -22,7 +22,7 @@ type MakeCipher
 	= (key: Uint8Array, nonce: Uint8Array, AAD?: Uint8Array) => Cipher
 
 const CURVE_MAP: {
-	[C in AsymmetricCryptoAlgorithm]: CurveFn | MontgomeryECDH
+	[C in AsymmetricCryptoAlgorithm]: ECDSA | MontgomeryECDH
 } = {
 	'P-256': p256,
 	'P-384': p384,
@@ -56,7 +56,7 @@ export const pureJsCrypto: Crypto<Uint8Array> = {
 		const curve = CURVE_MAP[alg]
 		const secretKey = curve.utils.randomSecretKey()
 		if(alg === 'P-256' || alg === 'P-384') {
-			// @ts-expect-error: need uncompressed public key for TLS
+			// need uncompressed public key for TLS
 			const pubKey = curve.getPublicKey(secretKey, false)
 			return { privKey: secretKey, pubKey }
 		}
@@ -126,7 +126,14 @@ export const pureJsCrypto: Crypto<Uint8Array> = {
 			const parsedPubKey = parseAsn1PublicKey(publicKey)
 			const curv = alg.includes('P-384') ? p384 : p256
 			return curv
-				.verify(signature, data, parsedPubKey, { prehash: true, format: 'der' })
+				.verify(
+					signature,
+					data,
+					parsedPubKey,
+					// TLS & X.509 do not require low-S signatures,
+					// noble v2 enforces low-S by default
+					{ prehash: true, format: 'der', lowS: false }
+				)
 		}
 
 		if(alg === 'RSA-PSS-SHA256') {

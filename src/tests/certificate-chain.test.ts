@@ -1,9 +1,9 @@
-import * as peculiar from '@peculiar/x509'
 import assert from 'node:assert'
 import { webcrypto } from 'node:crypto'
 import { describe, it } from 'node:test'
 import type { X509Certificate } from '../types/index.ts'
 import { loadX509FromDer, verifyCertificateChain } from '../utils/index.ts'
+import * as peculiar from '../utils/peculiar.ts'
 import { logger } from './utils.ts'
 
 type MockCertificate = X509Certificate<{
