@@ -28,19 +28,14 @@ export const X25519MLKEM768_SERVER_SHARE_LENGTH
 const X25519MLKEM768_PRIVATE_KEY_LENGTH
 	= MLKEM768_DECAPSULATION_KEY_LENGTH + X25519_KEY_LENGTH
 
-export type X25519MLKEM768KeyPair = {
-	/** client key share sent in the ClientHello */
-	pubKey: Uint8Array
-	/** ML-KEM-768 decapsulation key || X25519 private key */
-	privKey: Uint8Array
-}
-
-export function generateX25519MLKEM768KeyPair(): X25519MLKEM768KeyPair {
+export function generateX25519MLKEM768KeyPair() {
 	const mlkem = mlKem768.keygen()
 	const x25519PrivKey = x25519.utils.randomSecretKey()
 	const x25519PubKey = x25519.getPublicKey(x25519PrivKey)
 	return {
+		// client key share sent in the ClientHello
 		pubKey: concatenateUint8Arrays([mlkem.publicKey, x25519PubKey]),
+		// ML-KEM-768 decapsulation key || X25519 private key
 		privKey: concatenateUint8Arrays([mlkem.secretKey, x25519PrivKey]),
 	}
 }
