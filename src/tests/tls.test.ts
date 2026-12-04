@@ -3,7 +3,7 @@ import Chance from 'chance'
 import { readFileSync } from 'fs'
 import { Socket } from 'net'
 import { after, before, beforeEach, describe, it, mock } from 'node:test'
-import { asciiToUint8Array, crypto, makeTLSClient, SUPPORTED_NAMED_CURVE_MAP } from '../index.ts'
+import { asciiToUint8Array, crypto, makeTLSClient, SUPPORTED_NAMED_CURVE_MAP, TLS1_3_ONLY_NAMED_CURVES } from '../index.ts'
 import type { CipherSuite, TLSClientOptions, TLSPresharedKey, TLSSessionTicket } from '../types/index.ts'
 import { createMockTLSServer } from './mock-tls-server.ts'
 import { delay, logger } from './utils.ts'
@@ -13,7 +13,9 @@ const chance = new Chance()
 const TLS_NAMED_CURVES = Object.keys(SUPPORTED_NAMED_CURVE_MAP) as (keyof typeof SUPPORTED_NAMED_CURVE_MAP)[]
 const TLS_DATA_MAP = {
 	'TLS1_2': {
-		NAMED_CURVES: TLS_NAMED_CURVES,
+		// TLS 1.3 only groups (hybrid PQ) cannot be negotiated in TLS 1.2
+		NAMED_CURVES: TLS_NAMED_CURVES
+			.filter(c => !TLS1_3_ONLY_NAMED_CURVES.includes(c)),
 		CIPHER_SUITES: [
 			// our test cert is RSA -- so the ECDSA tests won't work
 			// 'TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256',

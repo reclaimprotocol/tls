@@ -1,8 +1,9 @@
-import * as peculiar from '@peculiar/x509'
-import { SubjectAlternativeNameExtension } from '@peculiar/x509'
 import { crypto } from '../crypto/index.ts'
 // not using types/index to avoid circular dependency
 import type { SignatureAlgorithm, X509Certificate } from '../types/index.ts'
+// loads @peculiar/x509 with its required Reflect polyfill
+import * as peculiar from './peculiar.ts'
+import { SubjectAlternativeNameExtension } from './peculiar.ts'
 
 const AIA_EXT_TYPE = '1.3.6.1.5.5.7.1.1'
 

@@ -192,7 +192,7 @@ export async function encryptWrappedRecord(
 		// add TLS's special padding :(
 		const padded = padTls(completeData, blockSize)
 		const result = await crypto.encrypt(
-			cipher as SymmetricCryptoAlgorithm,
+			cipher,
 			{ key, iv, data: padded }
 		)
 

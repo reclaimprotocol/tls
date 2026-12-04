@@ -1,6 +1,6 @@
 import { crypto } from '../crypto/index.ts'
 import type { Key, TLSProtocolVersion, X509Certificate } from '../types/index.ts'
-import { SUPPORTED_NAMED_CURVE_MAP, SUPPORTED_RECORD_TYPE_MAP, SUPPORTED_SIGNATURE_ALGS_MAP, TLS_PROTOCOL_VERSION_MAP } from './constants.ts'
+import { SUPPORTED_NAMED_CURVE_MAP, SUPPORTED_RECORD_TYPE_MAP, SUPPORTED_SIGNATURE_ALGS_MAP, TLS_PROTOCOL_VERSION_MAP, TLS1_3_ONLY_NAMED_CURVES } from './constants.ts'
 import { areUint8ArraysEqual, concatenateUint8Arrays } from './generics.ts'
 import { expectReadWithLength, packWith3ByteLength, packWithLength } from './packets.ts'
 
@@ -35,6 +35,12 @@ export async function processServerKeyShare(data: Uint8Array) {
 	}
 
 	const publicKeyType = curveTypeEntry[0] as keyof typeof SUPPORTED_NAMED_CURVE_MAP
+	// the ServerKeyExchange message only exists in TLS 1.2,
+	// where TLS 1.3 only groups (e.g. hybrid PQ) are not defined
+	if(TLS1_3_ONLY_NAMED_CURVES.includes(publicKeyType)) {
+		throw new Error(`curve type ${publicKeyType} is not allowed in TLS 1.2`)
+	}
+
 	const publicKeyBytes = readWLength(1)
 
 	const publicKey = await crypto.importKey(

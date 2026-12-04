@@ -8,6 +8,8 @@ export type SymmetricCryptoAlgorithm = 'AES-128-CBC'
 export type AsymmetricCryptoAlgorithm = 'X25519'
 	| 'P-256' // SECP256R1
 	| 'P-384' // SECP384R1
+	// hybrid post-quantum key exchange, TLS 1.3 only
+	| 'X25519MLKEM768'
 export type AsymmetricEncDecAlgorithm = 'RSA-PCKS1_5'
 export type SignatureAlgorithm = 'RSA-PSS-SHA256'
 	| 'ECDSA-SECP384R1-SHA256'
