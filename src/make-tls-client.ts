@@ -363,6 +363,22 @@ export function makeTLSClient({
 						throw new Error('Key exchange without key-type not supported')
 					}
 
+					if(clientCertificateRequested) {
+						// TLS 1.2 (RFC 5246, 7.4.6): a client without a
+						// suitable certificate must still send a Certificate
+						// message with an empty list before its key exchange
+						const emptyCert = concatenateUint8Arrays([
+							new Uint8Array([ SUPPORTED_RECORD_TYPE_MAP.CERTIFICATE, 0x00 ]),
+							packWithLength(new Uint8Array([0, 0, 0]))
+						])
+						logger.trace(
+							{ cert: toHexStringWithWhitespace(emptyCert) },
+							'sending empty client certificate'
+						)
+						await writePacket({ type: 'HELLO', data: emptyCert })
+						handshakeMsgs.push(emptyCert)
+					}
+
 					let clientKeyShare: Uint8Array
 					if(keyType === 'RSA') {
 						if(keys) {

@@ -275,3 +275,58 @@ for(const tlsversion of TLS_VERSIONS) {
 		}
 	})
 }
+
+describe('TLS1_2 Client Certificate Request', () => {
+	const port = chance.integer({ min: 20001, max: 30000 })
+	const srv = createMockTLSServer(
+		port,
+		{ requestCert: true, rejectUnauthorized: false }
+	)
+
+	before(async() => {
+		await delay(200)
+	})
+
+	after(async() => {
+		srv.server.close()
+		await delay(100)
+	})
+
+	it('should send an empty certificate & complete the handshake', { timeout: 10_000 }, async() => {
+		const onApplicationData = mock.fn<(arr: Uint8Array) => void>()
+		const socket = new Socket()
+		socket.connect({ host: 'localhost', port })
+
+		const tls = makeTLSClient({
+			host: 'localhost',
+			supportedProtocolVersions: ['TLS1_2'],
+			logger,
+			onApplicationData,
+			async write({ header, content }) {
+				socket.write(header)
+				socket.write(content)
+			},
+		})
+
+		socket.on('data', tls.handleReceivedBytes)
+		socket.on('connect', () => tls.startHandshake())
+
+		while(!tls.isHandshakeDone()) {
+			await delay(100)
+
+			if(socket.readableEnded) {
+				throw new Error('unexpectedly terminated')
+			}
+		}
+
+		const data = asciiToUint8Array('hi')
+		const recvDataPromise = new Promise<Uint8Array>(resolve => {
+			onApplicationData.mock.mockImplementationOnce(resolve)
+		})
+		await tls.write(data)
+		assert.deepEqual(await recvDataPromise, data)
+
+		socket.end()
+		await tls.end()
+	})
+})
